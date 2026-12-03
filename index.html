@@ -1,0 +1,789 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0e1117">
+<title>Гидропоника — журнал</title>
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0e1117; --card:#161b24; --card2:#1b222e; --line:#253040;
+  --txt:#e7edf7; --mut:#8b98ab; --accent:#4c8dff; --green:#22c55e;
+  --orange:#f59e0b; --red:#ef4444;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);
+  font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+body{padding-bottom:84px}
+header{padding:18px 16px 10px;max-width:760px;margin:0 auto;display:flex;
+  justify-content:space-between;align-items:flex-start;gap:10px}
+h1{margin:0;font-size:22px;letter-spacing:-.2px}
+.hdate{color:var(--mut);font-size:13px;margin-top:3px}
+.sync{font-size:11.5px;padding:5px 9px;border-radius:9px;background:#1c2532;color:var(--mut);white-space:nowrap}
+.sync.ok{color:#7ee2a0;background:#16261c}
+.sync.bad{color:#ff9c9c;background:#2a1a1e}
+main{max-width:760px;margin:0 auto;padding:0 16px}
+section{display:none}
+section.on{display:block}
+h2{font-size:13px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);
+  margin:20px 0 8px;font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.plant{margin-bottom:12px}
+.ptop{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.pname{font-size:17px;font-weight:650}
+.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.day{background:#1e2a3d;color:#9dc0ff;border-radius:10px;padding:5px 10px;
+  font-size:13px;font-weight:600;white-space:nowrap}
+.bar{height:6px;background:#202a38;border-radius:99px;overflow:hidden;margin:12px 0 6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),#86efac)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{font-size:12.5px;padding:4px 9px;border-radius:8px;background:#1c2532;color:#c7d3e6}
+.chip b{font-weight:600;color:#fff}
+.actions{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+button{font:inherit;border:0;border-radius:12px;padding:10px 14px;background:#223049;
+  color:#dbe7ff;font-weight:600;cursor:pointer;transition:.15s}
+button:active{transform:scale(.97)}
+button.primary{background:var(--accent);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mut)}
+button.danger{background:#2a1a1e;color:#ff8b8b}
+button.wide{width:100%;margin-top:10px}
+label{display:block;font-size:13px;color:var(--mut);margin:10px 0 5px}
+input,select,textarea{width:100%;font:inherit;padding:11px 12px;border-radius:12px;
+  border:1px solid var(--line);background:#101620;color:var(--txt)}
+input:focus,select:focus,textarea:focus{outline:2px solid #2b4a7a;border-color:#2b4a7a}
+textarea{min-height:64px;resize:vertical}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+#logsList .log{border-bottom:1px solid var(--line);padding:12px 0;display:flex;
+  justify-content:space-between;gap:10px}
+#logsList .log:last-child{border-bottom:0;padding-bottom:0}
+.logdate{font-size:13px;color:var(--mut)}
+.logvals{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.logvals span{background:#1c2532;border-radius:7px;padding:3px 8px;font-size:12.5px}
+.empty{color:var(--mut);text-align:center;padding:18px 8px;font-size:14px}
+.bottom{position:fixed;left:0;right:0;bottom:0;background:rgba(14,17,23,.92);
+  backdrop-filter:blur(14px);border-top:1px solid var(--line);z-index:20}
+.bottom .in{max-width:760px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);
+  padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+.bottom a{display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 2px;
+  color:var(--mut);text-decoration:none;font-size:11px;border-radius:12px}
+.bottom a svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round}
+.bottom a.on{color:var(--accent)}
+.modal{position:fixed;inset:0;background:rgba(5,8,12,.7);display:none;z-index:40;
+  align-items:flex-end;justify-content:center}
+.modal.on{display:flex}
+.sheet{background:var(--card);border-radius:20px 20px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom));
+  width:100%;max-width:760px;max-height:92vh;overflow:auto}
+.sheet h3{margin:0 0 4px;font-size:18px}
+.gauge{display:flex;gap:8px;margin:6px 0 14px}
+.gauge div{flex:1;background:var(--card2);border-radius:12px;padding:10px;text-align:center}
+.gauge b{display:block;font-size:18px}
+.gauge span{font-size:11.5px;color:var(--mut)}
+.gauge .ok b{color:var(--green)} .gauge .bad b{color:var(--red)}
+canvas{width:100%;display:block}
+.hint{font-size:12.5px;color:var(--mut);margin-top:8px}
+code{background:#101620;padding:2px 6px;border-radius:6px;font-size:12.5px;word-break:break-all}
+pre{background:#101620;border:1px solid var(--line);border-radius:12px;padding:12px;
+  overflow:auto;font-size:12px;line-height:1.4}
+.ok{color:var(--green)} .bad{color:var(--red)}
+
+/* ---------- режим экрана ---------- */
+body.kiosk{padding:0;background:radial-gradient(120% 80% at 50% 0%,#16202e 0%,#0b0e13 60%)}
+.kwrap{min-height:100vh;display:flex;flex-direction:column;padding:22px 18px 18px;
+  gap:14px;max-width:900px;margin:0 auto}
+.khead{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.kclock{font-size:40px;font-weight:700;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.kdate{color:var(--mut);font-size:15px}
+.kgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:1;align-content:start}
+.ktile{background:linear-gradient(180deg,#1a2230,#141a24);border:1px solid var(--line);
+  border-radius:20px;padding:16px}
+.ktile h3{margin:0;font-size:19px}
+.ktile .sub{margin-top:2px}
+.kvals{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px}
+.kval{background:#101620;border-radius:14px;padding:10px 12px}
+.kval b{display:block;font-size:26px;line-height:1.1;font-variant-numeric:tabular-nums}
+.kval span{font-size:12px;color:var(--mut)}
+.kval.ok b{color:#7ee2a0} .kval.bad b{color:#ff8b8b} .kval.muted b{color:#435066}
+.kfoot{color:var(--mut);font-size:13px;display:flex;justify-content:space-between;gap:12px}
+.kwake{background:#223049;color:#dbe7ff;padding:10px 14px;border-radius:12px;border:0}
+@media (max-width:520px){
+  .kgrid{grid-template-columns:1fr}
+  .kclock{font-size:34px}
+}
+</style>
+</head>
+<body>
+
+<!-- ================= ЭКРАН ================= -->
+<div id="kiosk" style="display:none">
+  <div class="kwrap">
+    <div class="khead">
+      <div>
+        <div class="kclock" id="kClock">--:--</div>
+        <div class="kdate" id="kDate"></div>
+      </div>
+      <button class="kwake" id="kWake">Экран не гаснет</button>
+    </div>
+    <div class="kgrid" id="kGrid"></div>
+    <div class="kfoot">
+      <span id="kSync">данные: локальные</span>
+      <a href="./" style="color:#8b98ab">журнал →</a>
+    </div>
+  </div>
+</div>
+
+<!-- ================= ОСНОВНОЙ ИНТЕРФЕЙС ================= -->
+<div id="app">
+<header>
+  <div>
+    <h1>Гидропоника</h1>
+    <div class="hdate" id="today"></div>
+  </div>
+  <div style="display:flex;align-items:center;gap:8px">
+    <div class="sync" id="syncChip">локально</div>
+    <button id="lockBtn" title="Заблокировать изменение данных" style="padding:6px 10px;font-size:12px">🔒</button>
+  </div>
+</header>
+
+<main>
+  <section id="tab-plants" class="on">
+    <h2>Лотки и посадки</h2>
+    <div id="plantsList"></div>
+    <button class="primary wide" id="addPlant">+ Новая посадка</button>
+
+    <h2>Последние замеры</h2>
+    <div class="card" id="lastLogs"></div>
+  </section>
+
+  <section id="tab-logs">
+    <h2>Новый замер</h2>
+    <form class="card" id="logForm">
+      <label>Дата и время</label>
+      <input type="datetime-local" id="lTs">
+      <label>Посадка</label>
+      <select id="lPlant"></select>
+      <div class="row">
+        <div><label>pH</label><input type="number" step="0.1" id="lPh" placeholder="6.0"></div>
+        <div><label>EC, мС/см</label><input type="number" step="0.1" id="lEc" placeholder="1.4"></div>
+      </div>
+      <div class="row">
+        <div><label>Раствор, °C</label><input type="number" step="0.1" id="lWater" placeholder="22"></div>
+        <div><label>Воздух, °C</label><input type="number" step="0.1" id="lAir" placeholder="24"></div>
+      </div>
+      <div class="row">
+        <div><label>Влажность, %</label><input type="number" step="1" id="lHum" placeholder="60"></div>
+        <div><label>Свет, лк</label><input type="number" step="100" id="lLight" placeholder="12000"></div>
+      </div>
+      <label>Заметка</label>
+      <textarea id="lNote" placeholder="замена раствора, долив, подрезка…"></textarea>
+      <button class="primary wide" type="submit">Сохранить замер</button>
+    </form>
+
+    <h2>История</h2>
+    <div class="card" id="logsList"></div>
+  </section>
+
+  <section id="tab-chart">
+    <h2>Динамика</h2>
+    <div class="card">
+      <div class="hint" style="margin:0 0 8px">pH</div>
+      <canvas id="chartPh" height="140"></canvas>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="hint" style="margin:0 0 8px">EC, мС/см</div>
+      <canvas id="chartEc" height="140"></canvas>
+    </div>
+    <div class="card" style="margin-top:12px">
+      <div class="hint" style="margin:0 0 8px">Температура раствора, °C</div>
+      <canvas id="chartT" height="140"></canvas>
+    </div>
+    <p class="hint">Строится по всем замерам, где заполнено соответствующее поле.</p>
+  </section>
+
+  <section id="tab-sensors">
+    <h2>Датчики</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Без контроллера замеры вводятся вручную. Когда появится ESP32/Arduino, он может отдавать показания в JSON — страница их заберёт.</p>
+      <label>URL с данными</label>
+      <input id="sensorUrl" placeholder="https://…/api/last">
+      <button class="primary wide" id="sensorSave">Сохранить адрес</button>
+      <button class="wide" id="sensorFetch">Забрать показания сейчас</button>
+      <p class="hint">Ожидаемый ответ:<br><code>{"ph":6.1,"ec":1.4,"water":22.5,"air":24,"hum":58,"light":12000}</code></p>
+      <p class="hint">GitHub Pages — статический хостинг, принять данные от датчика он не может. Контроллер шлёт их в облако (ThingSpeak, Народный мониторинг, Google Apps Script), а здесь указывается ссылка на это облако.</p>
+    </div>
+  </section>
+
+  <section id="tab-data">
+    <h2>Облако</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Чтобы журнал открывался с любого телефона и старый телефон показывал данные, включи синхронизацию.</p>
+      <label>Supabase URL проекта</label>
+      <input id="cloudUrl" placeholder="https://xxxxx.supabase.co">
+      <label>Anon key</label>
+      <textarea id="cloudKey" placeholder="eyJhbGciOi…" style="min-height:56px"></textarea>
+      <div class="actions">
+        <button class="primary" id="cloudSave">Включить синхронизацию</button>
+        <button class="ghost" id="cloudOff">Выключить</button>
+      </div>
+      <div class="actions">
+        <button id="cloudPush">Отправить в облако</button>
+        <button id="cloudPull">Забрать из облака</button>
+      </div>
+      <p class="hint">Таблица: <code>hydro_state</code> (id, data, updated_at). SQL для создания — ниже.</p>
+      <pre id="cloudSql"></pre>
+      <p class="hint">Ключ anon безопасно публиковать: он даёт доступ только к этой таблице, если включён Row Level Security с политиками из SQL.</p>
+    </div>
+
+    <h2>Доверенные устройства</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Устройство, один раз введя пароль, попадает в список и больше не спрашивает его (даже на других устройствах через облако).</p>
+      <div id="trustList" class="sub"></div>
+      <div class="actions">
+        <button class="primary" id="trustThis">Добавить это устройство</button>
+        <button class="ghost" id="trustSync">Обновить из облака</button>
+      </div>
+      <p class="hint">Чтобы убрать устройство — удали его id из списка вручную или сбрось через «Очистить всё».</p>
+    </div>
+
+    <h2>Экран</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Режим для старого телефона на полке: крупные цифры, автообновление, экран не гаснет.</p>
+      <button class="primary wide" id="openKiosk">Открыть режим экрана</button>
+    </div>
+
+    <h2>Данные</h2>
+    <div class="card">
+      <p class="sub" style="margin-top:0">Копия — файл JSON.</p>
+      <button class="primary wide" id="exportBtn">Скачать копию (.json)</button>
+      <button class="wide" id="importBtn">Загрузить копию</button>
+      <input type="file" id="importFile" accept=".json,application/json" hidden>
+      <button class="danger wide" id="clearBtn">Очистить всё</button>
+    </div>
+  </section>
+</main>
+
+<nav class="bottom"><div class="in">
+  <a href="#" data-tab="plants" class="on">
+    <svg viewBox="0 0 24 24"><path d="M12 21V11"/><path d="M12 11c0-4 3-7 7-7 0 4-3 7-7 7z"/><path d="M12 14c0-3-2.5-6-6-6 0 3 2.5 6 6 6z"/></svg>
+    Лотки
+  </a>
+  <a href="#" data-tab="logs">
+    <svg viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+    Замеры
+  </a>
+  <a href="#" data-tab="chart">
+    <svg viewBox="0 0 24 24"><path d="M4 19V5"/><path d="M4 19h16"/><path d="M7 15l4-5 3 3 5-7"/></svg>
+    График
+  </a>
+  <a href="#" data-tab="sensors">
+    <svg viewBox="0 0 24 24"><path d="M12 20v-6"/><circle cx="12" cy="9" r="3"/><path d="M5 9a7 7 0 0 1 14 0"/><path d="M2 9a10 10 0 0 1 20 0"/></svg>
+    Датчики
+  </a>
+  <a href="#" data-tab="data">
+    <svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M8 11l4 4 4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+    Данные
+  </a>
+</div></nav>
+
+<div class="modal" id="plantModal">
+  <div class="sheet">
+    <h3 id="pmTitle">Новая посадка</h3>
+    <label>Культура</label>
+    <input id="pName" placeholder="Базилик, салат, томат…">
+    <div class="row">
+      <div><label>Сорт</label><input id="pSort" placeholder="Генуэзский"></div>
+      <div><label>Лоток / место</label><input id="pTray" placeholder="1"></div>
+    </div>
+    <div class="row">
+      <div><label>Дата посадки</label><input type="date" id="pDate"></div>
+      <div><label>Цикл, дней</label><input type="number" id="pCycle" placeholder="45"></div>
+    </div>
+    <label>Заметка</label>
+    <textarea id="pNote" placeholder="субстрат, питание, сорт…"></textarea>
+    <div class="actions" style="margin-top:16px">
+      <button class="primary" id="pSave" style="flex:1">Сохранить</button>
+      <button class="ghost" id="pCancel">Отмена</button>
+    </div>
+  </div>
+</div>
+</div>
+
+<script>
+const KEY='hydro.v1', CKEY='hydro.cloud';
+const PASS='проект_физика4';
+const pkey='hydro.lock';
+const devKey='hydro.device';
+function myDevice(){
+  let id=localStorage.getItem(devKey);
+  if(!id){id='dev_'+Math.random().toString(36).slice(2,10);localStorage.setItem(devKey,id);return id;}
+  return id;
+}
+let unlocked=localStorage.getItem(pkey)==='1';
+
+function syncTrust(){
+  if(S&&S.trustedIds&&S.trustedIds.includes(myDevice())){unlocked=true;localStorage.setItem(pkey,'1');}
+  else{unlocked=false;localStorage.removeItem(pkey);}
+}
+
+function checkPass(){
+  if(unlocked)return true;
+  const p=prompt('Введите пароль для изменения данных:');
+  if(p===null)return false;
+  if(p===PASS){
+    unlocked=true;localStorage.setItem(pkey,'1');
+    if(S){
+      if(!Array.isArray(S.trustedIds))S.trustedIds=[];
+      if(!S.trustedIds.includes(myDevice())){S.trustedIds.push(myDevice());save();}
+    }
+    return true;
+  }
+  alert('Неверный пароль');
+  return false;
+}
+function lock(){unlocked=false;localStorage.removeItem(pkey);}
+const $=s=>document.querySelector(s);
+const $$=s=>[...document.querySelectorAll(s)];
+const pad=n=>String(n).padStart(2,'0');
+const isoLocal=d=>d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes());
+const fmtDate=s=>{const d=new Date(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+'.'+d.getFullYear();};
+const fmtShort=s=>{const d=new Date(s);return pad(d.getDate())+'.'+pad(d.getMonth()+1)+' '+pad(d.getHours())+':'+pad(d.getMinutes());};
+const daysSince=s=>Math.max(0,Math.floor((Date.now()-new Date(s+'T00:00:00').getTime())/86400000));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S=load(), C=loadCloud();
+
+function load(){
+  try{const raw=localStorage.getItem(KEY);if(raw){const o=JSON.parse(raw);
+    return {plants:o.plants||[],logs:o.logs||[],sensors:o.sensors||{url:''},updatedAt:o.updatedAt||0};}}catch(e){}
+  return {plants:[],logs:[],sensors:{url:''},updatedAt:0};
+}
+function save(push=true){
+  S.updatedAt=Date.now();
+  localStorage.setItem(KEY,JSON.stringify(S));
+  if(push)queuePush();
+}
+function uid(){return Math.random().toString(36).slice(2,9);}
+function loadCloud(){
+  try{return JSON.parse(localStorage.getItem(CKEY))||{url:'',key:'',enabled:false};}
+  catch(e){return {url:'',key:'',enabled:false};}
+}
+function saveCloud(){localStorage.setItem(CKEY,JSON.stringify(C));}
+
+/* ---------- облако (Supabase REST) ---------- */
+const SQL=`create table if not exists hydro_state (
+  id text primary key,
+  data jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table hydro_state enable row level security;
+
+create policy "hydro read"   on hydro_state for select using (true);
+create policy "hydro insert" on hydro_state for insert with check (true);
+create policy "hydro update" on hydro_state for update using (true) with check (true);
+
+insert into hydro_state (id, data)
+values ('main', '{"plants":[],"logs":[]}')
+on conflict (id) do nothing;`;
+
+function cloudReady(){return !!(C.enabled && C.url && C.key);}
+function cloudHeaders(extra){
+  return Object.assign({apikey:C.key,Authorization:'Bearer '+C.key},extra||{});
+}
+async function cloudPull(silent){
+  if(!cloudReady()){setSync('локально','');return false;}
+  try{
+    const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/hydro_state?id=eq.main&select=data,updated_at',
+      {headers:cloudHeaders(),cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const rows=await r.json();
+    const row=rows&&rows[0];
+    if(!row){await cloudPush(true);return false;}
+    const remote=Object.assign({plants:[],logs:[],sensors:{url:''},updatedAt:0},row.data||{});
+    if((remote.updatedAt||0)>(S.updatedAt||0)){
+      S=remote;localStorage.setItem(KEY,JSON.stringify(S));syncTrust();renderAll();
+    }
+    syncTrust();
+    setSync('облако: ок','ok');
+    return true;
+  }catch(e){
+    setSync('облако: ошибка','bad');
+    if(!silent)alert('Не удалось получить данные: '+e.message);
+    return false;
+  }
+}
+let pushTimer=null;
+function queuePush(){
+  if(!cloudReady())return;
+  clearTimeout(pushTimer);
+  pushTimer=setTimeout(()=>cloudPush(true),1200);
+}
+async function cloudPush(silent){
+  if(!cloudReady()){setSync('локально','');return false;}
+  try{
+    const r=await fetch(C.url.replace(/\/$/,'')+'/rest/v1/hydro_state?id=eq.main',{
+      method:'PATCH',
+      headers:cloudHeaders({'Content-Type':'application/json',Prefer:'return=minimal'}),
+      body:JSON.stringify({data:S,updated_at:new Date(S.updatedAt||Date.now()).toISOString()})
+    });
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    setSync('облако: ок','ok');
+    return true;
+  }catch(e){
+    setSync('облако: ошибка','bad');
+    if(!silent)alert('Не удалось отправить: '+e.message);
+    return false;
+  }
+}
+function setSync(text,cls){
+  const el=$('#syncChip');if(!el)return;
+  el.textContent=text;el.className='sync'+(cls?' '+cls:'');
+  const k=$('#kSync');if(k)k.textContent=text;
+}
+
+/* ---------- вкладки ---------- */
+$$('.bottom a').forEach(a=>a.addEventListener('click',e=>{
+  e.preventDefault();
+  $$('.bottom a').forEach(x=>x.classList.remove('on'));
+  a.classList.add('on');
+  $$('main section').forEach(s=>s.classList.remove('on'));
+  $('#tab-'+a.dataset.tab).classList.add('on');
+  window.scrollTo({top:0});
+  if(a.dataset.tab==='chart')drawCharts();
+}));
+
+/* ---------- посадки ---------- */
+function plantLogs(id){return S.logs.filter(l=>l.plantId===id).sort((a,b)=>b.ts.localeCompare(a.ts));}
+
+function renderPlants(){
+  const box=$('#plantsList');
+  if(!S.plants.length){box.innerHTML='<div class="card empty">Пока нет посадок.<br>Добавь первую — и счёт дней пойдёт сам.</div>';return;}
+  const list=[...S.plants].sort((a,b)=>b.plantedAt.localeCompare(a.plantedAt));
+  box.innerHTML=list.map(p=>{
+    const d=daysSince(p.plantedAt)+1;
+    const pct=p.cycleDays?Math.min(100,Math.round(daysSince(p.plantedAt)/p.cycleDays*100)):null;
+    const last=plantLogs(p.id)[0];
+    const chips=[];
+    if(last){
+      if(last.ph!=null)chips.push(`<span class="chip">pH <b>${last.ph}</b></span>`);
+      if(last.ec!=null)chips.push(`<span class="chip">EC <b>${last.ec}</b></span>`);
+      if(last.water!=null)chips.push(`<span class="chip">р-р <b>${last.water}°</b></span>`);
+      if(last.hum!=null)chips.push(`<span class="chip">вл. <b>${last.hum}%</b></span>`);
+    }
+    return `<div class="card plant" data-id="${p.id}">
+      <div class="ptop">
+        <div><div class="pname">${esc(p.name)}</div>
+          <div class="sub">${[p.sort,p.tray&&('лоток '+p.tray),'посажено '+fmtDate(p.plantedAt)].filter(Boolean).map(esc).join(' · ')}</div>
+        </div>
+        <div class="day">${p.harvested?'собрано':'день '+d}</div>
+      </div>
+      ${pct!=null?`<div class="bar"><i style="width:${pct}%"></i></div><div class="sub">цикл ${p.cycleDays} дн. · прошло ${daysSince(p.plantedAt)}</div>`:''}
+      ${chips.length?`<div class="chips">${chips.join('')}</div>`:''}
+      ${p.note?`<div class="sub" style="margin-top:8px">${esc(p.note)}</div>`:''}
+      <div class="actions">
+        <button data-act="log">Замер</button>
+        <button data-act="edit">Изменить</button>
+        <button class="ghost" data-act="harvest">${p.harvested?'Вернуть':'Собрано'}</button>
+        <button class="danger" data-act="del">Удалить</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+$('#plantsList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-act]');if(!b)return;
+  const id=b.closest('.plant').dataset.id;
+  const p=S.plants.find(x=>x.id===id);if(!p)return;
+  const act=b.dataset.act;
+  if(act==='edit'||act==='del'||act==='harvest'||act==='log'){
+    if(!checkPass())return;
+  }
+  if(act==='del'){if(confirm('Удалить посадку «'+p.name+'» и её замеры?')){S.plants=S.plants.filter(x=>x.id!==id);S.logs=S.logs.filter(l=>l.plantId!==id);save();renderAll();}}
+  if(act==='harvest'){p.harvested=!p.harvested;save();renderAll();}
+  if(act==='edit'){openPlant(p);}
+  if(act==='log'){gotoLogs(p.id);}
+});
+
+function gotoLogs(plantId){
+  $$('.bottom a').forEach(x=>x.classList.toggle('on',x.dataset.tab==='logs'));
+  $$('main section').forEach(s=>s.classList.remove('on'));
+  $('#tab-logs').classList.add('on');
+  window.scrollTo({top:0});
+  if(plantId)$('#lPlant').value=plantId;
+  setTimeout(()=>$('#lPh').focus(),50);
+}
+
+/* ---------- модалка ---------- */
+let editId=null;
+function openPlant(p){
+  editId=p?p.id:null;
+  $('#pmTitle').textContent=p?'Посадка':'Новая посадка';
+  $('#pName').value=p?p.name:'';
+  $('#pSort').value=p?(p.sort||''):'';
+  $('#pTray').value=p?(p.tray||''):'';
+  $('#pDate').value=p?p.plantedAt:isoLocal(new Date()).slice(0,10);
+  $('#pCycle').value=p&&p.cycleDays?p.cycleDays:'';
+  $('#pNote').value=p?(p.note||''):'';
+  $('#plantModal').classList.add('on');
+}
+$('#addPlant').onclick=()=>{if(!checkPass())return;openPlant(null);};
+$('#pCancel').onclick=()=>$('#plantModal').classList.remove('on');
+$('#pSave').onclick=()=>{
+  const name=$('#pName').value.trim();
+  if(!name){alert('Укажи культуру');return;}
+  const data={name,sort:$('#pSort').value.trim(),tray:$('#pTray').value.trim(),
+    plantedAt:$('#pDate').value||isoLocal(new Date()).slice(0,10),
+    cycleDays:Number($('#pCycle').value)||null,note:$('#pNote').value.trim()};
+  if(editId)Object.assign(S.plants.find(p=>p.id===editId),data);
+  else S.plants.push(Object.assign({id:uid(),harvested:false},data));
+  save();$('#plantModal').classList.remove('on');renderAll();
+};
+
+/* ---------- замеры ---------- */
+$('#lTs').value=isoLocal(new Date());
+$('#lockBtn').onclick=()=>{lock();alert('Изменение данных заблокировано. Для изменений введи пароль.');};
+function fillPlantSelect(){
+  const sel=$('#lPlant');if(!sel)return;
+  const cur=sel.value;
+  sel.innerHTML='<option value="">— без привязки —</option>'+
+    S.plants.map(p=>`<option value="${p.id}">${esc(p.name)}${p.tray?' · '+esc(p.tray):''}</option>`).join('');
+  if(cur)sel.value=cur;
+}
+$('#logForm').addEventListener('submit',e=>{
+  e.preventDefault();
+  if(!checkPass())return;
+  const num=v=>v===''||v==null?null:Number(v);
+  const log={id:uid(),ts:$('#lTs').value||isoLocal(new Date()),plantId:$('#lPlant').value||null,
+    ph:num($('#lPh').value),ec:num($('#lEc').value),water:num($('#lWater').value),
+    air:num($('#lAir').value),hum:num($('#lHum').value),light:num($('#lLight').value),
+    note:$('#lNote').value.trim()};
+  if([log.ph,log.ec,log.water,log.air,log.hum,log.light].every(v=>v==null)&&!log.note){
+    alert('Заполни хотя бы одно значение');return;
+  }
+  S.logs.push(log);save();
+  $('#logForm').reset();$('#lTs').value=isoLocal(new Date());fillPlantSelect();
+  renderAll();alert('Замер сохранён');
+});
+
+function renderLogs(){
+  const box=$('#logsList');
+  const list=[...S.logs].sort((a,b)=>b.ts.localeCompare(a.ts)).slice(0,60);
+  if(!list.length){box.innerHTML='<div class="empty">Замеров пока нет</div>';return;}
+  box.innerHTML=list.map(l=>{
+    const p=S.plants.find(x=>x.id===l.plantId);
+    const vals=[];
+    if(l.ph!=null)vals.push('pH '+l.ph);
+    if(l.ec!=null)vals.push('EC '+l.ec);
+    if(l.water!=null)vals.push('р-р '+l.water+'°');
+    if(l.air!=null)vals.push('воздух '+l.air+'°');
+    if(l.hum!=null)vals.push('вл. '+l.hum+'%');
+    if(l.light!=null)vals.push('свет '+l.light+' лк');
+    return `<div class="log"><div>
+      <div class="logdate">${fmtShort(l.ts)}${p?' · '+esc(p.name):''}</div>
+      <div class="logvals">${vals.map(v=>`<span>${esc(v)}</span>`).join('')||'<span>заметка</span>'}</div>
+      ${l.note?`<div class="sub" style="margin-top:6px">${esc(l.note)}</div>`:''}
+      </div>
+      <button class="ghost" data-del="${l.id}" style="align-self:flex-start;padding:6px 10px">✕</button>
+    </div>`;
+  }).join('');
+}
+$('#logsList').addEventListener('click',e=>{
+  const b=e.target.closest('button[data-del]');if(!b)return;
+  if(!checkPass())return;
+  S.logs=S.logs.filter(l=>l.id!==b.dataset.del);save();renderAll();
+});
+
+function renderLast(){
+  const box=$('#lastLogs');
+  const list=[...S.logs].sort((a,b)=>b.ts.localeCompare(a.ts));
+  if(!list.length){box.innerHTML='<div class="empty">Пока нет данных</div>';return;}
+  const l=list[0];
+  const cell=(v,a,b,unit,label)=>{
+    if(v==null)return `<div class="muted"><b>—</b><span>${label}</span></div>`;
+    const ok=v>=a&&v<=b;
+    return `<div class="${ok?'ok':'bad'}"><b>${v}${unit}</b><span>${label}</span></div>`;
+  };
+  box.innerHTML=`<div class="gauge">
+      ${cell(l.ph,5.5,6.5,'','pH')}
+      ${cell(l.ec,1.2,2.4,'','EC')}
+      ${cell(l.water,18,24,'°','раствор')}
+      ${cell(l.hum,50,70,'%','влажность')}
+    </div>
+    <div class="sub">последний замер: ${fmtShort(l.ts)}${l.plantId?' · '+esc((S.plants.find(p=>p.id===l.plantId)||{}).name||''):''}</div>`;
+}
+
+/* ---------- графики ---------- */
+function drawCharts(){
+  drawSeries('#chartPh','ph',[0,14],'#4c8dff');
+  drawSeries('#chartEc','ec',[0,4],'#22c55e');
+  drawSeries('#chartT','water',[10,35],'#f59e0b');
+}
+function drawSeries(sel,field,range,color){
+  const cv=$(sel);if(!cv)return;
+  const dpr=window.devicePixelRatio||1;
+  const w=cv.clientWidth||300,h=140;
+  cv.width=w*dpr;cv.height=h*dpr;
+  const g=cv.getContext('2d');g.setTransform(dpr,0,0,dpr,0,0);
+  g.clearRect(0,0,w,h);
+  const pts=[...S.logs].filter(l=>l[field]!=null).sort((a,b)=>a.ts.localeCompare(b.ts)).slice(-40);
+  g.strokeStyle='#253040';g.lineWidth=1;
+  for(let i=1;i<4;i++){const y=h/4*i;g.beginPath();g.moveTo(0,y);g.lineTo(w,y);g.stroke();}
+  if(pts.length<2){
+    g.fillStyle='#8b98ab';g.font='13px sans-serif';g.fillText('мало данных для графика',12,h/2);return;
+  }
+  const [lo,hi]=range;
+  const xs=i=>14+(w-28)*i/(pts.length-1);
+  const ys=v=>h-10-(h-24)*Math.min(1,Math.max(0,(v-lo)/(hi-lo)));
+  g.strokeStyle=color;g.lineWidth=2.2;g.beginPath();
+  pts.forEach((p,i)=>{const x=xs(i),y=ys(p[field]);i?g.lineTo(x,y):g.moveTo(x,y);});
+  g.stroke();
+  g.fillStyle=color;
+  pts.forEach((p,i)=>{g.beginPath();g.arc(xs(i),ys(p[field]),2.6,0,7);g.fill();});
+  g.fillStyle='#8b98ab';g.font='11px sans-serif';
+  g.fillText(String(pts[0][field]),2,12);
+  g.fillText(String(pts[pts.length-1][field]),w-24,12);
+}
+window.addEventListener('resize',()=>drawCharts());
+
+/* ---------- датчики ---------- */
+$('#sensorUrl').value=S.sensors.url||'';
+$('#sensorSave').onclick=()=>{if(!checkPass())return;S.sensors.url=$('#sensorUrl').value.trim();save();alert('Адрес сохранён');};
+$('#sensorFetch').onclick=async()=>{
+  if(!checkPass())return;
+  const url=(S.sensors.url||$('#sensorUrl').value||'').trim();
+  if(!url){alert('Сначала укажи URL');return;}
+  try{
+    const r=await fetch(url,{cache:'no-store'});
+    if(!r.ok)throw new Error('HTTP '+r.status);
+    const j=await r.json();
+    const num=v=>v==null||v===''?null:Number(v);
+    S.logs.push({id:uid(),ts:isoLocal(new Date()),plantId:null,
+      ph:num(j.ph),ec:num(j.ec),water:num(j.water??j.waterT),air:num(j.air??j.airT),
+      hum:num(j.hum??j.humidity),light:num(j.light),note:'с датчика'});
+    save();renderAll();alert('Показания добавлены');
+  }catch(e){alert('Не удалось получить данные: '+e.message);}
+};
+
+/* ---------- облако: настройки ---------- */
+$('#cloudSql').textContent=SQL;
+$('#cloudUrl').value=C.url||'';
+$('#cloudKey').value=C.key||'';
+$('#cloudSave').onclick=async()=>{
+  if(!checkPass())return;
+  const url=$('#cloudUrl').value.trim().replace(/\/+$/,'');
+  const key=$('#cloudKey').value.trim();
+  if(!url||!key){alert('Нужны и URL, и anon key');return;}
+  C={url,key,enabled:true};saveCloud();
+  const ok=await cloudPush(false);
+  if(ok)alert('Синхронизация включена');
+  else alert('Ключ сохранён, но связаться не удалось. Проверь URL, ключ и политики доступа.');
+};
+$('#cloudOff').onclick=()=>{if(!checkPass())return;C.enabled=false;saveCloud();setSync('локально','');alert('Синхронизация выключена');};
+$('#cloudPush').onclick=()=>{if(!checkPass())return;cloudPush(false);};
+$('#cloudPull').onclick=()=>cloudPull(false);
+
+/* ---------- доверенные устройства ---------- */
+function renderTrust(){
+  const box=$('#trustList');if(!box)return;
+  const ids=Array.isArray(S.trustedIds)?S.trustedIds:[];
+  box.innerHTML=ids.length
+    ? 'В облаке доверенных устройств: '+ids.length+'<br><code>'+esc(ids.join('</code> · <code>'))+'</code>'
+    : 'Список пуст. Введи пароль на устройстве — оно добавится сюда.';
+}
+$('#trustThis').onclick=()=>{
+  if(!checkPass())return;
+  if(cloudReady()){cloudPush(false);alert('Это устройство добавлено в список и сохранено в облако.');}
+  else alert('Устройство добавлено локально. Чтобы оно подхватывалось на других устройствах, включи синхронизацию (Supabase) в настройках выше.');
+  renderTrust();
+};
+$('#trustSync').onclick=async()=>{
+  await cloudPull(false);renderTrust();
+};
+
+/* ---------- экспорт ---------- */
+$('#exportBtn').onclick=()=>{
+  const blob=new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='hydro-'+new Date().toISOString().slice(0,10)+'.json';
+  a.click();URL.revokeObjectURL(a.href);
+};
+$('#importBtn').onclick=()=>{if(!checkPass())return;$('#importFile').click();};
+$('#importFile').onchange=e=>{
+  const f=e.target.files[0];if(!f){$('#importFile').value='';return;}
+  const rd=new FileReader();
+  rd.onload=()=>{try{const o=JSON.parse(rd.result);
+    S={plants:o.plants||[],logs:o.logs||[],sensors:o.sensors||{url:''},updatedAt:Date.now()};
+    save();renderAll();alert('Загружено');}catch(err){alert('Файл не подходит');}};
+  rd.readAsText(f);
+};
+$('#clearBtn').onclick=()=>{if(!checkPass())return;if(confirm('Удалить все посадки и замеры?')){S={plants:[],logs:[],sensors:{url:''},updatedAt:Date.now()};save();renderAll();}};
+
+/* ---------- режим экрана ---------- */
+const KIOSK=new URLSearchParams(location.search).has('kiosk');
+$('#openKiosk').onclick=()=>window.open(location.pathname+'?kiosk=1','_blank');
+
+function renderKiosk(){
+  const g=$('#kGrid');if(!g)return;
+  const list=[...S.plants].sort((a,b)=>a.plantedAt.localeCompare(b.plantedAt));
+  if(!list.length){g.innerHTML='<div class="ktile"><h3>Нет посадок</h3><div class="sub">Добавь лотки в журнале</div></div>';return;}
+  g.innerHTML=list.map(p=>{
+    const last=plantLogs(p.id)[0]||{};
+    const d=daysSince(p.plantedAt)+1;
+    const cell=(v,a,b,unit)=>{
+      if(v==null)return `<div class="kval muted"><b>—</b><span>${unit}</span></div>`;
+      const cls=(v>=a&&v<=b)?'ok':'bad';
+      return `<div class="kval ${cls}"><b>${v}</b><span>${unit}</span></div>`;
+    };
+    return `<div class="ktile">
+      <h3>${esc(p.name)}${p.tray?' · '+esc(p.tray):''}</h3>
+      <div class="sub">${p.harvested?'собрано':'день '+d}${p.cycleDays?' из '+p.cycleDays:''}</div>
+      <div class="kvals">
+        ${cell(last.ph,5.5,6.5,'pH')}
+        ${cell(last.ec,1.2,2.4,'EC, мС/см')}
+        ${cell(last.water,18,24,'раствор, °C')}
+        ${cell(last.hum,50,70,'влажность, %')}
+      </div>
+      <div class="sub" style="margin-top:10px">${last.ts?'замер '+fmtShort(last.ts):'замеров нет'}</div>
+    </div>`;
+  }).join('');
+}
+function tickClock(){
+  const now=new Date();
+  const c=$('#kClock');if(c)c.textContent=pad(now.getHours())+':'+pad(now.getMinutes());
+  const d=$('#kDate');
+  if(d)d.textContent=now.toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long'});
+}
+async function kioskWake(){
+  try{
+    if('wakeLock' in navigator){await navigator.wakeLock.request('screen');alert('Экран не будет гаснуть, пока страница открыта');}
+    else alert('Браузер не поддерживает удержание экрана — отключи автоблокировку в настройках телефона');
+  }catch(e){alert('Не получилось: '+e.message);}
+}
+
+/* ---------- общий рендер ---------- */
+function renderAll(){
+  if(KIOSK){renderKiosk();return;}
+  $('#today').textContent=new Date().toLocaleDateString('ru-RU',{weekday:'long',day:'numeric',month:'long',year:'numeric'});
+  renderPlants();fillPlantSelect();renderLogs();renderLast();renderTrust();drawCharts();
+}
+
+if(KIOSK){
+  $('#app').style.display='none';
+  $('#kiosk').style.display='block';
+  $('#kWake').onclick=kioskWake;
+  tickClock();setInterval(tickClock,1000);
+  renderKiosk();
+  cloudPull(true);
+  setInterval(()=>cloudPull(true),20000);
+}else{
+  $('#lTs').value=isoLocal(new Date());
+  renderAll();
+  if(cloudReady()){setSync('облако: …','');cloudPull(true);}
+  else setSync('локально','');
+  setInterval(()=>{if(cloudReady())cloudPull(true);},30000);
+}
+</script>
+</body>
+</html>

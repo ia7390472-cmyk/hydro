@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Закупка для фермы — чек-лист</title>
+<style>
+:root{color-scheme:dark;--bg:#0e1117;--card:#161b24;--line:#253040;--txt:#e7edf7;
+  --mut:#8b98ab;--accent:#4c8dff;--green:#22c55e;--ok:#7ee2a0;--red:#ef4444}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--txt);
+  font:15px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+h1{margin:0 0 4px;font-size:22px}
+.sub{color:var(--mut);font-size:13px}
+.bar{height:10px;background:#202a38;border-radius:99px;overflow:hidden;margin:12px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--green),var(--accent))}
+.stats{display:flex;gap:8px;margin:14px 0;flex-wrap:wrap}
+.st{flex:1;min-width:150px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.st b{display:block;font-size:17px;white-space:nowrap}
+.st span{font-size:11.5px;color:var(--mut)}
+.st.buy b{color:var(--accent)} .st.have b{color:var(--ok)} .st.skip b{color:var(--mut)}
+h2{font-size:12px;text-transform:uppercase;letter-spacing:.07em;color:var(--mut);
+  margin:20px 0 6px;font-weight:600}
+.item{display:flex;align-items:flex-start;gap:10px;background:var(--card);
+  border:1px solid var(--line);border-radius:12px;padding:11px 12px;margin-bottom:8px}
+.item.done{opacity:.55}
+.item.skip{opacity:.45}
+.item.skip .name{text-decoration:line-through}
+input[type=checkbox]{width:22px;height:22px;margin:2px 0 0;accent-color:var(--green);flex:none}
+.info{flex:1;min-width:0}
+.name{font-weight:600}
+.extra{color:var(--mut);font-size:12.5px;margin-top:1px}
+.tag{font-size:11px;padding:2px 7px;border-radius:7px;margin-left:7px;white-space:nowrap}
+.tag.have{background:#16261c;color:var(--ok)}
+.tag.skip{background:#20242b;color:var(--mut)}
+a{color:#6d9ffb;text-decoration:none}
+.btn{font:inherit;border:0;border-radius:11px;padding:9px 14px;background:#223049;
+  color:#dbe7ff;font-weight:600;cursor:pointer}
+.btn:active{transform:scale(.97)}
+.controls{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Закупка для фермы</h1>
+  <div class="sub">Отмечай купленное галочкой — итог пересчитается сам.</div>
+
+  <div class="bar"><i id="bar" style="width:0%"></i></div>
+  <div class="stats">
+    <div class="st buy"><b id="sBuy">0 ₽</b><span>осталось купить</span></div>
+    <div class="st have"><b id="sHave">0</b><span>куплено из</span></div>
+    <div class="st skip"><b id="sSkip">0</b><span>не нужно</span></div>
+  </div>
+
+  <div id="list"></div>
+
+  <div class="controls">
+    <button class="btn" id="hideSkip">Показывать «не нужно»</button>
+    <button class="btn" id="reset">Сбросить отметки</button>
+  </div>
+</div>
+
+<script>
+// [раздел, позиция, кол-во, цена от, цена до, примечание, ссылка, статус]
+// статус: K=купить, E=есть, N=не нужно
+const ITEMS=[
+ ["Установка","Контейнер 20–30 л с крышкой",4,450,900,"по одному на лоток","https://www.ozon.ru/search/?text="+encodeURIComponent("контейнер 20 л с крышкой"),"K"],
+ ["Установка","Сетчатый горшочек Ø50–75 мм",20,20,35,"","https://www.ozon.ru/search/?text="+encodeURIComponent("горшочек сетчатый гидропоника"),"K"],
+ ["Установка","Керамзит фракция 10–20 мм, 5 л",2,250,450,"или минвата","https://www.ozon.ru/search/?text="+encodeURIComponent("керамзит фракция 10-20 5 л"),"K"],
+ ["Установка","Минвата / кубики для рассады",1,350,650,"","https://www.ozon.ru/search/?text="+encodeURIComponent("минвата кубики для рассады"),"K"],
+ ["Установка","Компрессор аквариумный 2–4 л/мин",2,800,1600,"аэрация раствора","https://www.ozon.ru/search/?text="+encodeURIComponent("аквариумный компрессор 2 л/мин"),"K"],
+ ["Установка","Распылитель, шланг, тройники",2,250,600,"","https://www.ozon.ru/search/?text="+encodeURIComponent("распылитель аквариумный шланг"),"K"],
+ ["Установка","Помпа погружная 600–1000 л/ч",1,800,1600,"если проточка/NFT","https://www.ozon.ru/search/?text="+encodeURIComponent("помпа погружная 800 л/ч"),"K"],
+ ["Установка","Бак для раствора 30 л",1,700,1300,"","https://www.ozon.ru/search/?text="+encodeURIComponent("бак 30 л с крышкой"),"E"],
+ ["Установка","Таймер-розетка",2,450,900,"свет и помпа","https://www.ozon.ru/search/?text="+encodeURIComponent("таймер розетка"),"K"],
+
+ ["Питание и раствор","Удобрение A+B, 0,5 л",1,1200,2600,"двухкомпонентное","https://www.ozon.ru/search/?text="+encodeURIComponent("удобрение для гидропоники Flora Series"),"K"],
+ ["Питание и раствор","pH− (корректор), 0,5 л",1,450,900,"","https://www.ozon.ru/search/?text="+encodeURIComponent("pH минус для гидропоники"),"K"],
+ ["Питание и раствор","Калибровочные растворы pH 4,0 и 7,0",2,250,450,"","https://www.ozon.ru/search/?text="+encodeURIComponent("калибровочный раствор pH 7"),"K"],
+ ["Питание и раствор","Калибровочный раствор EC 1413 µS",1,300,550,"","https://www.ozon.ru/search/?text="+encodeURIComponent("калибровочный раствор 1413"),"K"],
+ ["Питание и раствор","Шприцы, мензурки, пипетки",1,300,650,"","https://www.ozon.ru/search/?text="+encodeURIComponent("шприц 20 мл набор мензурка"),"E"],
+
+ ["Приборы","pH-метр калибруемый",1,1500,3200,"точность 0,01","https://www.ozon.ru/search/?text="+encodeURIComponent("pH метр для гидропоники"),"K"],
+ ["Приборы","EC/TDS-метр",1,900,1900,"","https://www.ozon.ru/search/?text="+encodeURIComponent("TDS метр EC для воды"),"K"],
+ ["Приборы","Термометр для воды",1,200,600,"","https://www.ozon.ru/search/?text="+encodeURIComponent("термометр для воды аквариумный"),"N"],
+
+ ["Свет и климат","Фитолампа LED 30–60 Вт",4,1500,3500,"полный спектр","https://www.ozon.ru/search/?text="+encodeURIComponent("фитолампа светодиодная 50 Вт"),"K"],
+ ["Свет и климат","Вентилятор обдува",1,600,1600,"","https://www.ozon.ru/search/?text="+encodeURIComponent("вентилятор настольный"),"N"],
+ ["Свет и климат","Термогигрометр",1,400,900,"","https://www.ozon.ru/search/?text="+encodeURIComponent("термогигрометр комнатный"),"K"],
+ ["Свет и климат","Увлажнитель воздуха",1,1500,3000,"если воздух сухой","https://www.ozon.ru/search/?text="+encodeURIComponent("увлажнитель воздуха ультразвуковой"),"N"],
+
+ ["Электроника и датчики","ESP32 DevKit V1",2,650,1200,"запасной модуль","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("ESP32 DevKit"),"K"],
+ ["Электроника и датчики","SHT31 или DHT22",2,350,900,"темп/влажность","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("SHT31 датчик"),"K"],
+ ["Электроника и датчики","DS18B20 герметичный",2,200,400,"температура раствора","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("DS18B20 герметичный"),"K"],
+ ["Электроника и датчики","Датчик уровня воды",1,250,700,"поплавок / HC-SR04","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("датчик уровня воды поплавковый"),"K"],
+ ["Электроника и датчики","Модуль pH (электрод + плата)",1,1800,3500,"нужна калибровка","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("модуль pH датчик"),"K"],
+ ["Электроника и датчики","Модуль EC/TDS",1,900,1800,"","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("модуль TDS датчик"),"K"],
+ ["Электроника и датчики","Реле 2–4 канала",1,400,750,"","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("модуль реле 4 канала"),"K"],
+ ["Электроника и датчики","Блок питания 5 В / 12 В",1,500,900,"","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("блок питания 5V 5A"),"K"],
+ ["Электроника и датчики","Провода, макетка, корпус",1,500,1000,"","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("макетная плата провода"),"K"],
+ ["Электроника и датчики","УЗО / автомат для розеток",1,800,1600,"обязательно у воды","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("УЗО 10А 2P"),"K"],
+
+ ["Расходники","Семена / рассада",4,60,250,"","https://www.ozon.ru/search/?text="+encodeURIComponent("семена базилик салат"),"K"],
+ ["Расходники","Стаканчики, перчатки, салфетки",1,300,600,"","https://www.ozon.ru/search/?text="+encodeURIComponent("одноразовые стаканчики перчатки"),"E"],
+ ["Расходники","Маркер, этикетки",1,150,350,"","https://www.ozon.ru/search/?text="+encodeURIComponent("маркер водостойкий этикетки"),"E"],
+
+ ["Для физики","Мультиметр",1,1000,2500,"измерения для проекта","https://www.chipdip.ru/search?searchtext="+encodeURIComponent("мультиметр цифровой"),"K"],
+ ["Для физики","Кухонные весы 0,1 г",1,800,1600,"","https://www.ozon.ru/search/?text="+encodeURIComponent("кухонные весы 0.1 г"),"E"],
+ ["Для физики","Мерный цилиндр 250 мл",1,400,800,"","https://www.ozon.ru/search/?text="+encodeURIComponent("цилиндр мерный 250 мл"),"E"],
+ ["Для физики","Люксметр (или приложение)",1,0,1500,"можно приложением","https://www.ozon.ru/search/?text="+encodeURIComponent("люксметр цифровой"),"K"],
+];
+
+const nl=n=>n.toString().replace(/\B(?=(\d{3})+(?!\d))/g," ")||"0";
+const fmt=n=>nl(n)+" ₽";
+const KEY="hydro.buy.v1";
+let done=JSON.parse(localStorage.getItem(KEY)||"{}");
+let hideSkip=true;
+
+const $=s=>document.querySelector(s);
+const sections=[...new Set(ITEMS.map(it=>it[0]))];
+
+function render(){
+  const list=$("#list");
+  list.innerHTML=sections.map(sec=>{
+    const items=ITEMS.map((it,i)=>({it,i})).filter(x=>x.it[0]===sec).map(x=>{
+      const it=x.it, i=x.i;
+      const st=it[7];
+      if(st==="N"&&hideSkip)return "";
+      const isDone=st==="E"||done[i]||st==="N";
+      const tag=st==="N"?'<span class="tag skip">не нужно</span>':(st==="E"?'<span class="tag have">есть</span>':"");
+      const extra=[it[2]+" шт",(it[4]>0?fmt(it[3])+" – "+fmt(it[4]):"до "+fmt(it[4])),it[5]].filter(Boolean).join(" · ");
+      return `<div class="item ${isDone?"done":""} ${st==="N"?"skip":""}" data-i="${i}">
+        <input type="checkbox" ${st==="E"||st==="N"||isDone?"checked":""} ${st==="N"||st==="E"?"disabled":""}>
+        <div class="info">
+          <div class="name">${it[1]}${tag}</div>
+          <div class="extra">${extra} · <a href="${it[6]}" target="_blank" rel="noopener">магазин</a></div>
+        </div>
+      </div>`;
+    }).join("");
+    const head=`<h2>${sec}</h2>`;
+    return head+items;
+  }).join("");
+
+  // статистика
+  let buyMin=0,buyMax=0,have=0,skipN=0,buyN=0,bought=0;
+  ITEMS.forEach((it,i)=>{
+    if(it[7]==="N"){skipN++;return;}
+    if(it[7]==="E"){have++;return;}
+    if(it[7]==="K"){buyN++;buyMin+=it[2]*it[3];buyMax+=it[2]*it[4];}
+    if(done[i]){bought++;}
+  });
+  const remaining=Math.max(0,buyN-bought);
+  let rMin=0,rMax=0;
+  ITEMS.forEach((it,i)=>{if(it[7]==="K"&&!done[i]){rMin+=it[2]*it[3];rMax+=it[2]*it[4];}});
+
+  const total=buyN+bought?0:0;
+  $("#bar").style.width=Math.round((bought+buyN?bought/buyN*100:0))+"%";
+  $("#sBuy").textContent=fmt(rMin)+" – "+fmt(rMax);
+  $("#sBuy").textContent=(remaining>0?fmt(rMin)+" – "+fmt(rMax):fmt(0));
+  $("#sHave").textContent=bought+" из "+buyN;
+  $("#sSkip").textContent=skipN;
+  $("#hideSkip").textContent=hideSkip?"Показать «не нужно» ("+skipN+")":"Скрыть «не нужно»";
+}
+$("#list").addEventListener("change",e=>{
+  const i=e.target.closest(".item")?.dataset.i;
+  if(i==null)return;
+  done[i]=e.target.checked;
+  localStorage.setItem(KEY,JSON.stringify(done));
+  render();
+});
+$("#hideSkip").onclick=()=>{hideSkip=!hideSkip;render();};
+$("#reset").onclick=()=>{if(confirm("Сбросить все отметки?")){done={};localStorage.removeItem(KEY);render();}};
+
+render();
+</script>
+</body>
+</html>
